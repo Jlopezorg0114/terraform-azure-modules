@@ -6,3 +6,8 @@
 __pycache__/
 .venv/
 *.pyc
+
+# Provider lock files are not committed in this module repo.
+# Terraform only uses the lock file of the configuration you deploy from
+# (terraform-azure-live), and ignores lock files inside modules.
+.terraform.lock.hcl
