@@ -15,6 +15,13 @@ terraform {
 
 dependency "resource_group" {
   config_path = "../../resource-group"
+
+  # Placeholder value so plan/validate work before the resource group exists.
+  # Never allowed during apply: no resource group means no VNet.
+  mock_outputs = {
+    name = "rg-mock"
+  }
+  mock_outputs_allowed_terraform_commands = ["validate", "plan"]
 }
 
 inputs = {
