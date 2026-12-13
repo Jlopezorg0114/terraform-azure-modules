@@ -1,5 +1,7 @@
 # terraform-azure-modules
 
+[![CI](https://github.com/Jlopezorg0114/terraform-azure-modules/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jlopezorg0114/terraform-azure-modules/actions/workflows/ci.yml)
+
 Reusable Terraform modules for Azure (networking, AKS, storage, etc.). Versioned with git tags and used by `terraform-azure-live`.
 
 ## Provider lock files
@@ -30,3 +32,31 @@ The tests use a **mock provider** (`mock_provider "azurerm" {}`): a fake Azure, 
 **What they don't prove:** that Azure accepts the resources. Integration tests that create real resources are not used, because in this project Azure resources are created only by the GitHub Actions pipeline. Real-world behaviour is verified by the dev deployment in `terraform-azure-live`.
 
 Every new module ships with tests, and CI runs `terraform test` for every module.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every pull request into `main`, on `main` after a merge, and on demand ("Run workflow" in the Actions tab). It needs no Azure login and creates nothing.
+
+| Job | What it checks | Tool |
+|---|---|---|
+| Format check | Every `.tf` file is formatted the standard way | `terraform fmt -check -recursive` |
+| Validate & test | Each module is valid and its unit tests pass (one parallel job per module, found automatically) | `terraform validate`, `terraform test` |
+| Lint | Mistakes and bad practices `validate` doesn't catch | [TFLint](https://github.com/terraform-linters/tflint) + azurerm ruleset, configured in `.tflint.hcl` |
+| Security scan | Insecure settings; HIGH and CRITICAL findings fail the run | [Trivy](https://github.com/aquasecurity/trivy) config scan |
+| All checks passed | One summary result, suitable as the single required check | - |
+
+**Accepted security findings** are listed in `.trivyignore.yaml`, each with the reason it's accepted.
+
+**Security of the pipeline itself:**
+
+- The workflow has read-only permissions (`contents: read`).
+- Every action is pinned to a full commit SHA, not a movable tag.
+- Terraform, TFLint and Trivy versions are pinned in the workflow's `env` block.
+
+Run the same checks locally (TFLint and Trivy must be installed):
+
+```
+terraform fmt -check -recursive
+tflint --init && tflint --recursive --config "$(pwd)/.tflint.hcl"
+trivy config --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml .
+```
