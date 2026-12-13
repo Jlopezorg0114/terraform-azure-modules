@@ -1,0 +1,15 @@
+# -----------------------------------------------------------------------------
+# .trivyignore.yaml: security findings we have reviewed and ACCEPTED.
+#
+# Every entry must say WHY it's accepted. Never add an entry just to make CI
+# green: fix the code instead, unless there's a real reason (like the
+# examples below would be).
+#
+# Format:
+#   misconfigurations:
+#     - id: AVD-AZU-0000
+#       paths: ["modules/<name>/main.tf"]
+#       statement: Why this is accepted.
+# -----------------------------------------------------------------------------
+
+misconfigurations: []
