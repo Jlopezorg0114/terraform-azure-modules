@@ -12,4 +12,15 @@
 #       statement: Why this is accepted.
 # -----------------------------------------------------------------------------
 
-misconfigurations: []
+misconfigurations:
+  # AKS API server reachable from any IP (CRITICAL).
+  - id: AZU-0041
+    paths:
+      - "modules/kubernetes-cluster/main.tf"
+    statement: >-
+      Accepted for the module default. GitHub-hosted runners have changing
+      IP addresses and the app pipeline must run kubectl against the cluster,
+      so a fixed IP allow-list would block deployments. Callers can still
+      restrict access with api_server_authorized_ip_ranges. Every request
+      requires Entra ID sign-in and an Azure RBAC role (local accounts are
+      disabled by default).

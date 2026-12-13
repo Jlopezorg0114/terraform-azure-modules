@@ -21,6 +21,11 @@ locals {
   )
 }
 
+# TFLint suggests lifecycle { prevent_destroy = true } for resources that hold
+# data. It isn't used here: lifecycle settings can't be variables, so every
+# environment would be undeletable, and this project destroys environments
+# that aren't in use. Soft delete (below) protects against accidents instead.
+# tflint-ignore: azurerm_resources_missing_prevent_destroy
 resource "azurerm_storage_account" "this" {
   name                     = var.name
   resource_group_name      = var.resource_group_name
