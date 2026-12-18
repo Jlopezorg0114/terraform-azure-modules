@@ -27,3 +27,16 @@ resource "azurerm_user_assigned_identity" "this" {
   # Permissions are granted separately by the role-assignment module, using
   # the principal_id output (least privilege: grant only what is needed).
 }
+
+# Trust for outside workloads (optional): e.g. GitHub Actions jobs in ONE
+# environment of ONE repository may sign in as this identity, with no secret.
+# The token's issuer, subject and audience must all match exactly.
+resource "azurerm_federated_identity_credential" "this" {
+  for_each = var.federated_credentials
+
+  name                      = each.key
+  user_assigned_identity_id = azurerm_user_assigned_identity.this.id
+  issuer                    = each.value.issuer
+  subject                   = each.value.subject
+  audience                  = each.value.audiences
+}

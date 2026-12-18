@@ -66,6 +66,7 @@ managed-identity ──id────────────▶ kubernetes-clus
 | `resource_group_name` | Existing resource group to create the identity in. | `string` | n/a | yes |
 | `location` | Azure region in short form, e.g. `eastus2`. | `string` | n/a | yes |
 | `tags` | Tags to apply. `managed_by = "terraform"` is always added. | `map(string)` | `{}` | no |
+| `federated_credentials` | Outside workloads allowed to sign in as this identity with OIDC, no secret. Map of name to `{ issuer, subject, audiences }`; `audiences` defaults to `["api://AzureADTokenExchange"]`. Subjects must be exact (no wildcards). | `map(object)` | `{}` | no |
 
 ## Outputs
 
@@ -76,8 +77,25 @@ managed-identity ──id────────────▶ kubernetes-clus
 | `principal_id` | Object ID in Entra ID. Used by role assignments. |
 | `client_id` | Client (application) ID. Used by apps that sign in as this identity. |
 | `tenant_id` | The Entra ID tenant the identity belongs to. |
+| `federated_credential_names` | Names of the federated credentials created (empty if none). |
 
 **None of the outputs are secrets.** They are identifiers, like a username with no password. A managed identity has no password at all.
+
+## Letting GitHub Actions sign in (federated credentials)
+
+```hcl
+federated_credentials = {
+  github-dev = {
+    issuer  = "https://token.actions.githubusercontent.com"
+    # Exactly what GitHub puts in the token's "sub" claim. With immutable
+    # subjects it includes owner and repo IDs.
+    subject = "repo:Owner@123/app@456:environment:dev"
+  }
+}
+```
+
+The workflow then signs in with `azure/login`, `client-id` = this identity's
+`client_id`, and no secret. What it may do is decided by role assignments.
 
 ## Notes
 
