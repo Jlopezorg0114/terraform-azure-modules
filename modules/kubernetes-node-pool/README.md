@@ -93,6 +93,6 @@ tolerations:
 
 ## Spot: what to know
 
-- **It can be evicted at any time.** Azure may need the capacity back. With `eviction_policy = "Delete"` and no autoscaler, the pool then stays at 0 nodes. Run `az aks nodepool scale ... --node-count 1` to bring it back.
+- **It can be evicted at any time.** Azure may need the capacity back. With `eviction_policy = "Delete"` and no autoscaler, the pool then stays at 0 nodes. Re-running `apply` brings it back: Terraform sees 0 nodes instead of `node_count` and adds them.
 - **It has its own quota.** It counts against the region's "Low-priority vCPUs" quota, not the VM family quota.
 - **Use it for work that can be interrupted.** That means test clusters, batch jobs and stateless apps with more than one replica. Never use it for the system pool.
