@@ -143,6 +143,40 @@ run "adds_monitoring_when_workspace_given" {
   }
 }
 
+run "default_pool_managed_disk_no_autoscaler_no_taint" {
+  command = plan
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.default_node_pool[0].os_disk_type == "Managed" && azurerm_kubernetes_cluster.this.default_node_pool[0].auto_scaling_enabled == false
+    error_message = "By default the pool should use a Managed OS disk and a fixed node count (no autoscaler)."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.default_node_pool[0].only_critical_addons_enabled == false
+    error_message = "By default the pool should accept app pods (no CriticalAddonsOnly taint)."
+  }
+}
+
+run "system_only_pool_with_small_disk" {
+  command = plan
+
+  variables {
+    node_vm_size                 = "Standard_D2pls_v7"
+    os_disk_size_gb              = 30
+    only_critical_addons_enabled = true
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.default_node_pool[0].only_critical_addons_enabled == true
+    error_message = "only_critical_addons_enabled should reach the default pool (taint CriticalAddonsOnly=true:NoSchedule)."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.default_node_pool[0].os_disk_size_gb == 30 && azurerm_kubernetes_cluster.this.default_node_pool[0].vm_size == "Standard_D2pls_v7"
+    error_message = "The pool should use the given VM size and a 30 GB OS disk."
+  }
+}
+
 # --- Things that should FAIL -------------------------------------------------
 
 # Data source + precondition: 1.20 is not in the supported list.
@@ -316,6 +350,16 @@ run "rejects_bad_workspace_id" {
   }
 
   expect_failures = [var.log_analytics_workspace_id]
+}
+
+run "rejects_unknown_os_disk_type" {
+  command = plan
+
+  variables {
+    os_disk_type = "managed"
+  }
+
+  expect_failures = [var.os_disk_type]
 }
 
 # --- Outputs -----------------------------------------------------------------

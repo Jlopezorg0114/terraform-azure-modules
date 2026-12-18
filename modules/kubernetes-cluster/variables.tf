@@ -164,6 +164,30 @@ variable "os_disk_size_gb" {
   }
 }
 
+# Managed = a normal Azure disk (works with every VM size). Ephemeral = the
+# VM's own local disk: faster and free, but only for sizes with a big enough
+# local or cache disk.
+variable "os_disk_type" {
+  description = "OS disk type for each node in the default pool: \"Managed\" or \"Ephemeral\" (needs a VM size with a large enough local disk)."
+  type        = string
+  default     = "Managed"
+
+  validation {
+    condition     = contains(["Managed", "Ephemeral"], var.os_disk_type)
+    error_message = "os_disk_type must be exactly \"Managed\" or \"Ephemeral\" (case-sensitive)."
+  }
+}
+
+# true = the default pool becomes a SYSTEM-ONLY pool: AKS adds the taint
+# CriticalAddonsOnly=true:NoSchedule, so only Kubernetes' own system pods
+# (DNS, metrics...) run there. Your apps then need a USER pool
+# (kubernetes-node-pool module), or they have nowhere to run.
+variable "only_critical_addons_enabled" {
+  description = "true adds the taint CriticalAddonsOnly=true:NoSchedule to the default pool, so only system pods run there. Apps then need a user node pool."
+  type        = bool
+  default     = false
+}
+
 # --- Kubernetes internal networks (optional) --------------------------------
 # With Azure CNI Overlay, pods and services get addresses from private ranges
 # that exist ONLY inside the cluster. They must not overlap your VNet.
