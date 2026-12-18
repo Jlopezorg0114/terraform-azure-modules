@@ -48,3 +48,36 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+# Optional trust for outside workloads (OIDC "workload identity federation").
+# Each entry lets tokens with exactly this issuer + subject sign in as the
+# identity, with NO secret. Example, a GitHub Actions environment:
+#   github-dev = {
+#     issuer  = "https://token.actions.githubusercontent.com"
+#     subject = "repo:Owner@123/app@456:environment:dev"
+#   }
+# The map key becomes the credential's name.
+variable "federated_credentials" {
+  description = "Federated identity credentials to add, keyed by name. Each has an issuer (HTTPS URL), a subject (exact match) and optional audiences (default [\"api://AzureADTokenExchange\"])."
+  type = map(object({
+    issuer    = string
+    subject   = string
+    audiences = optional(list(string), ["api://AzureADTokenExchange"])
+  }))
+  default = {}
+
+  validation {
+    condition     = alltrue([for k, v in var.federated_credentials : can(regex("^[a-zA-Z0-9][a-zA-Z0-9_-]{2,119}$", k))])
+    error_message = "Each federated credential name (map key) must be 3-120 characters: letters, numbers, hyphens or underscores, starting with a letter or number."
+  }
+
+  validation {
+    condition     = alltrue([for v in values(var.federated_credentials) : startswith(v.issuer, "https://")])
+    error_message = "Each issuer must be an https:// URL."
+  }
+
+  validation {
+    condition     = alltrue([for v in values(var.federated_credentials) : length(trimspace(v.subject)) > 0 && !strcontains(v.subject, "*")])
+    error_message = "Each subject must be non-empty and exact (wildcards are not supported by Azure)."
+  }
+}

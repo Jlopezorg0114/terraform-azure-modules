@@ -11,6 +11,7 @@ mock_provider "azurerm" {
   # tests can check each output returns the RIGHT value, not just any value.
   mock_resource "azurerm_user_assigned_identity" {
     defaults = {
+      id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-aks-test"
       principal_id = "11111111-1111-1111-1111-111111111111"
       client_id    = "22222222-2222-2222-2222-222222222222"
       tenant_id    = "33333333-3333-3333-3333-333333333333"
@@ -134,3 +135,73 @@ run "rejects_display_name_location" {
   }
   expect_failures = [var.location]
 }
+
+# --- Federated credentials ------------------------------------------------------
+
+run "no_federated_credentials_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(azurerm_federated_identity_credential.this) == 0
+    error_message = "No federated credential should be created unless asked for."
+  }
+}
+
+run "github_federated_credential" {
+  command = plan
+
+  variables {
+    federated_credentials = {
+      github-dev = {
+        issuer  = "https://token.actions.githubusercontent.com"
+        subject = "repo:Owner@1/app@2:environment:dev"
+      }
+    }
+  }
+
+  assert {
+    condition     = azurerm_federated_identity_credential.this["github-dev"].subject == "repo:Owner@1/app@2:environment:dev"
+    error_message = "The subject must be passed through exactly."
+  }
+
+  assert {
+    condition     = azurerm_federated_identity_credential.this["github-dev"].audience == tolist(["api://AzureADTokenExchange"])
+    error_message = "The audience should default to api://AzureADTokenExchange."
+  }
+
+  assert {
+    condition     = output.federated_credential_names == ["github-dev"]
+    error_message = "The output should list the credential names."
+  }
+}
+
+run "rejects_wildcard_subject" {
+  command = plan
+
+  variables {
+    federated_credentials = {
+      github-any = {
+        issuer  = "https://token.actions.githubusercontent.com"
+        subject = "repo:Owner/app:*"
+      }
+    }
+  }
+
+  expect_failures = [var.federated_credentials]
+}
+
+run "rejects_http_issuer" {
+  command = plan
+
+  variables {
+    federated_credentials = {
+      bad = {
+        issuer  = "http://example.com"
+        subject = "x"
+      }
+    }
+  }
+
+  expect_failures = [var.federated_credentials]
+}
+
