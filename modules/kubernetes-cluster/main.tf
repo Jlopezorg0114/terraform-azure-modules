@@ -89,7 +89,14 @@ resource "azurerm_kubernetes_cluster" "this" {
     vm_size         = var.node_vm_size
     node_count      = var.node_count
     os_disk_size_gb = var.os_disk_size_gb
+    os_disk_type    = var.os_disk_type
     vnet_subnet_id  = var.subnet_id # YOUR custom VNet subnet (brief, Section 7)
+
+    # A fixed number of nodes (no autoscaler), so the cost never grows by itself.
+    auto_scaling_enabled = false
+
+    # true = system pods only (taint CriticalAddonsOnly=true:NoSchedule).
+    only_critical_addons_enabled = var.only_critical_addons_enabled
 
     # Some changes (like vm_size) need a new pool. AKS builds a temporary pool
     # with this name, moves the work over, then replaces the original.

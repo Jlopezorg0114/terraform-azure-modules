@@ -122,6 +122,8 @@ inputs = {
 | `node_pool_name` | 1-12 lowercase letters/numbers. | `string` | `"system"` | no |
 | `node_count` | Number of nodes, 1-100. | `number` | `1` | no |
 | `os_disk_size_gb` | OS disk size per node (30-2048). `null` = Azure default (128). | `number` | `null` | no |
+| `os_disk_type` | `Managed` (normal Azure disk) or `Ephemeral` (VM's local disk; only sizes with one big enough). | `string` | `"Managed"` | no |
+| `only_critical_addons_enabled` | `true` = system pods only: adds the taint `CriticalAddonsOnly=true:NoSchedule`. Apps then need a user pool ([kubernetes-node-pool](../kubernetes-node-pool)). | `bool` | `false` | no |
 | `pod_cidr` | Private pod range. `null` = `10.244.0.0/16`. | `string` | `null` | no |
 | `service_cidr` | Private service range. `null` = `10.0.0.0/16`. Set with `dns_service_ip`. | `string` | `null` | no |
 | `dns_service_ip` | Cluster DNS IP inside `service_cidr`, e.g. `10.0.0.10`. | `string` | `null` | no |
@@ -163,6 +165,10 @@ kubectl get nodes
 | **Total while it exists** | **~$2/day (~$60/month)** |
 
 Stopping a cluster (`az aks stop`) stops VM charges; destroying it stops everything.
+
+## System pool + user pool
+
+For a cluster where apps never share a node with Kubernetes' own pods, set `only_critical_addons_enabled = true` here and add a user pool with the [kubernetes-node-pool](../kubernetes-node-pool) module. The default pool always has a fixed node count (no autoscaler).
 
 ## Notes
 
